@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎄 Новогодний Тир-лист</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Mountains+of+Christmas:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --s-color: #ffd700;
+      --a-color: #7cfc00;
+      --b-color: #00e5ff;
+      --c-color: #ff69b4;
+      --d-color: #ff3b3b;
+      --e-color: #ff8c00;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+    body { min-height: 100vh; overflow-x: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; background: #1a120c; }
+    .bg { position: fixed; inset: 0; z-index: 0; background: linear-gradient(180deg, #1a120c 0%, #2a1a12 40%, #3d2a1a 100%); overflow: hidden; }
+    .bg::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0px, transparent 48px, rgba(0,0,0,0.12) 48px, rgba(0,0,0,0.12) 50px); opacity: 0.5; }
+    .window { position: absolute; top: 40px; right: 60px; width: 180px; height: 220px; background: #0a1a3a; border: 8px solid #4a3020; border-radius: 4px; box-shadow: inset 0 0 30px #000, 0 0 20px rgba(0,0,0,0.5); overflow: hidden; }
+    .window-glass { position: absolute; inset: 0; background: linear-gradient(180deg, #1a2a4a 0%, #0d1b30 100%); }
+    .window-cross { position: absolute; inset: 0; background: linear-gradient(#4a3020, #4a3020) center/8px 100% no-repeat, linear-gradient(#4a3020, #4a3020) center/100% 8px no-repeat; }
+    .window-snow { position: absolute; bottom: 0; left: 0; right: 0; height: 35px; background: #e8f0ff; border-radius: 50% 50% 0 0 / 20px; opacity: 0.9; }
+    .fireplace { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); width: 280px; height: 220px; z-index: 1; }
+    .fireplace-body { position: absolute; bottom: 0; width: 100%; height: 100%; background: linear-gradient(90deg, #5c3a28, #7a4a32, #5c3a28); border-radius: 8px 8px 0 0; box-shadow: inset 0 0 40px rgba(0,0,0,0.4); }
+    .fireplace-mantle { position: absolute; top: 0; left: -15px; right: -15px; height: 28px; background: #4a3020; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+    .fireplace-opening { position: absolute; bottom: 30px; left: 40px; right: 40px; height: 130px; background: #1a0a00; border-radius: 8px 8px 0 0; overflow: hidden; box-shadow: inset 0 0 20px #000; }
+    .fire { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 90px; height: 80px; }
+    .flame { position: absolute; bottom: 0; border-radius: 50% 50% 20% 20%; animation: flicker 0.18s infinite alternate; }
+    .f1 { left: 10px; width: 30px; height: 55px; background: #ff4500; }
+    .f2 { left: 28px; width: 40px; height: 70px; background: #ff8c00; animation-delay: 0.05s; }
+    .f3 { left: 45px; width: 28px; height: 50px; background: #ffd700; animation-delay: 0.1s; }
+    @keyframes flicker { 0% { transform: scaleY(1) scaleX(1); opacity: 0.85; } 100% { transform: scaleY(1.12) scaleX(0.92); opacity: 1; } }
+    .stocking { position: absolute; top: 20px; width: 36px; height: 55px; border-radius: 0 0 12px 12px; }
+    .stocking::before { content: ''; position: absolute; top: -8px; left: -2px; right: -2px; height: 14px; background: #fff; border-radius: 4px; }
+    .st1 { left: 45px; background: linear-gradient(#c0392b, #e74c3c); }
+    .st2 { left: 120px; background: linear-gradient(#27ae60, #2ecc71); }
+    .st3 { left: 195px; background: linear-gradient(#c0392b 40%, #f1c40f 40%, #c0392b 60%, #f1c40f 60%); }
+    .tree { position: absolute; bottom: 60px; left: 30px; width: 160px; height: 260px; z-index: 1; }
+    .tree-layer { position: absolute; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: solid transparent; border-right: solid transparent; border-bottom: solid #1a5c2e; }
+    .tl1 { bottom: 140px; border-left-width: 45px; border-right-width: 45px; border-bottom-width: 70px; }
+    .tl2 { bottom: 90px; border-left-width: 60px; border-right-width: 60px; border-bottom-width: 80px; border-bottom-color: #1e6b35; }
+    .tl3 { bottom: 40px; border-left-width: 75px; border-right-width: 75px; border-bottom-width: 90px; border-bottom-color: #227a3c; }
+    .tree-trunk { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 45px; background: #5c3a1e; border-radius: 3px; }
+    .ornament { position: absolute; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+    .armchair { position: absolute; bottom: 70px; right: 80px; width: 160px; height: 140px; z-index: 1; }
+    .armchair-seat { position: absolute; bottom: 30px; left: 10px; width: 140px; height: 50px; background: #c0392b; border-radius: 10px 10px 4px 4px; }
+    .armchair-back { position: absolute; bottom: 70px; left: 10px; width: 140px; height: 70px; background: #e74c3c; border-radius: 12px 12px 0 0; }
+    .armchair-arm { position: absolute; bottom: 30px; width: 28px; height: 55px; background: #c0392b; border-radius: 8px; }
+    .armchair-arm.l { left: 0; } .armchair-arm.r { right: 0; }
+    .armchair-leg { position: absolute; bottom: 0; width: 10px; height: 32px; background: #2c1810; border-radius: 2px; }
+    .armchair-leg.l1 { left: 20px; } .armchair-leg.l2 { left: 50px; } .armchair-leg.r1 { right: 20px; } .armchair-leg.r2 { right: 50px; }
+    .rug { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); width: 340px; height: 90px; background: radial-gradient(ellipse, #8b1a1a 0%, #5c0f0f 70%); border-radius: 50%; box-shadow: 0 4px 15px rgba(0,0,0,0.4); z-index: 0; }
+    .gift { position: absolute; bottom: 55px; left: 180px; width: 70px; height: 50px; background: #ecf0f1; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 2; }
+    .gift::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 12px; height: 100%; background: #c0392b; }
+    .gift::after { content: ''; position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; height: 12px; background: #c0392b; }
+    .gift-bow { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); width: 30px; height: 20px; background: #c0392b; border-radius: 50% 50% 0 0; }
+    .snow { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+    .snowflake { position: absolute; top: -20px; color: #fff; opacity: 0.7; animation: fall linear infinite; text-shadow: 0 0 5px #fff; will-change: transform; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+    .mode-toggle { position: fixed; top: 16px; right: 16px; z-index: 200; display: flex; gap: 0; background: rgba(0,0,0,0.55); border-radius: 10px; padding: 4px; backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+    .mode-btn { font-family: 'Mountains of Christmas', cursive; font-size: 1rem; padding: 8px 16px; border: none; border-radius: 7px; cursor: pointer; background: transparent; color: #ccc; transition: all 0.15s; }
+    .mode-btn.active { background: #c0392b; color: #fff; box-shadow: 0 2px 8px rgba(192,57,43,0.5); }
+    .mode-btn:hover:not(.active) { color: #fff; background: rgba(255,255,255,0.1); }
+    .mode-label { position: fixed; top: 58px; right: 16px; z-index: 200; font-family: 'Caveat', cursive; font-size: 1rem; background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 6px; pointer-events: none; }
+    .container { position: relative; z-index: 10; max-width: 1280px; margin: 0 auto; padding: 16px 14px 28px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    h1 { font-family: 'Mountains of Christmas', cursive; font-size: 2.5rem; text-align: center; margin-bottom: 2px; text-shadow: 0 0 16px rgba(255,200,50,0.6), 2px 2px 0 #000; }
+    .subtitle { font-family: 'Caveat', cursive; font-size: 1.2rem; opacity: 0.9; margin-bottom: 12px; text-align: center; text-shadow: 0 1px 4px #000; }
+    .board-wrapper { position: relative; width: 100%; max-width: 1180px; }
+    .board { position: relative; width: 100%; height: 540px; background: linear-gradient(180deg, #0a1f5c 0%, #061438 100%); border: 7px solid #1a2a5a; border-radius: 6px; box-shadow: 0 0 0 3px #0a1530, 0 12px 36px rgba(0,0,0,0.55), inset 0 0 50px rgba(0,0,0,0.35); overflow: hidden; }
+    .board-columns { display: grid; grid-template-columns: repeat(5, 1fr); height: 100%; position: relative; z-index: 2; }
+    .column { position: relative; border-right: 1px solid rgba(255,255,255,0.07); transition: background 0.15s; }
+    .column:last-child { border-right: none; }
+    .column.highlight { background: rgba(255,255,255,0.07); }
+    .column-label { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-family: 'Mountains of Christmas', cursive; font-size: 2.5rem; font-weight: 700; text-shadow: 0 0 14px currentColor, 0 2px 5px #000; pointer-events: none; z-index: 5; }
+    .garland { position: absolute; top: 0; bottom: 0; width: 14px; z-index: 3; pointer-events: none; transform: translateX(-50%); }
+    .garland svg { position: absolute; left: 50%; transform: translateX(-50%); width: 6px; height: 100%; overflow: visible; }
+    .garland-light { position: absolute; width: 8px; height: 8px; border-radius: 50%; left: 50%; box-shadow: 0 0 7px 2px currentColor; animation: lightPulse 1.6s infinite alternate; }
+    @keyframes lightPulse { 0% { opacity: 0.65; transform: translateX(-50%) scale(0.88); } 100% { opacity: 1; transform: translateX(-50%) scale(1.12); } }
+    .table { position: relative; width: 100%; max-width: 1180px; margin-top: -3px; background: linear-gradient(180deg, #a06a3a 0%, #7a4a22 45%, #5c3618 100%); border: 5px solid #3d2410; border-top: none; border-radius: 0 0 14px 14px; min-height: 150px; padding: 14px 18px 18px; box-shadow: 0 16px 36px rgba(0,0,0,0.45); }
+    .table::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: linear-gradient(90deg, #5c3618, #8b5a2b, #5c3618); }
+    .table-legs { position: absolute; bottom: -48px; width: 16px; height: 48px; background: #3d2410; border-radius: 0 0 4px 4px; }
+    .table-legs.left { left: 36px; } .table-legs.right { right: 36px; }
+    .tray { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-height: 110px; padding-top: 4px; }
+    .sticker { position: relative; width: 70px; background: #f8f4e8; padding: 5px 5px 4px; box-shadow: 0 3px 10px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.2); cursor: grab; z-index: 20; touch-action: none; will-change: transform; }
+    .sticker:active { cursor: grabbing; }
+    .sticker.dragging { z-index: 1000 !important; box-shadow: 0 10px 28px rgba(0,0,0,0.55); opacity: 0.97; }
+    .sticker.on-board { position: absolute; }
+    body.mode-edit .sticker { cursor: default; }
+    .sticker-photo { width: 100%; aspect-ratio: 1; background: #111; border: 1px solid #222; overflow: hidden; position: relative; }
+    body.mode-edit .sticker-photo { cursor: pointer; }
+    .sticker-photo img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .sticker-photo .placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #555; font-size: 1.3rem; pointer-events: none; }
+    .sticker-text { margin-top: 4px; min-height: 22px; max-height: 34px; font-family: 'Caveat', cursive; font-size: 0.9rem; line-height: 1.1; color: #222; text-align: center; overflow: hidden; word-break: break-word; padding: 0 1px; outline: none; }
+    body.mode-play .sticker-text { pointer-events: none; cursor: inherit; }
+    body.mode-edit .sticker-text { cursor: text; }
+    .sticker-text:empty:before { content: 'Текст...'; color: #999; font-style: italic; }
+    body.mode-edit .sticker-text:focus { background: rgba(255,255,180,0.4); border-radius: 2px; }
+    .pin { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.45); cursor: pointer; z-index: 30; display: none; transition: transform 0.12s; }
+    .sticker.on-board .pin { display: block; }
+    .pin:hover { transform: translateX(-50%) scale(1.3); }
+    .delete-btn, .edit-btn { position: absolute; width: 18px; height: 18px; border: 1.5px solid #fff; border-radius: 50%; font-size: 12px; line-height: 15px; text-align: center; cursor: pointer; opacity: 0; transition: opacity 0.15s, transform 0.12s; z-index: 40; box-shadow: 0 2px 4px rgba(0,0,0,0.35); color: #fff; }
+    .delete-btn { top: -7px; right: -7px; background: #e74c3c; }
+    .edit-btn { bottom: 26px; right: 2px; background: #3498db; font-size: 11px; }
+    body.mode-edit .sticker:hover .delete-btn, body.mode-edit .sticker:hover .edit-btn { opacity: 1; }
+    .delete-btn:hover { transform: scale(1.15); background: #c0392b; }
+    .edit-btn:hover { background: #2980b9; }
+    .controls { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+    .btn { font-family: 'Mountains of Christmas', cursive; font-size: 1.1rem; padding: 9px 18px; border: none; border-radius: 8px; cursor: pointer; background: linear-gradient(180deg, #c0392b, #922b21); color: #fff; box-shadow: 0 4px 0 #6b1e15, 0 5px 12px rgba(0,0,0,0.3); transition: transform 0.1s, box-shadow 0.1s; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #6b1e15, 0 7px 14px rgba(0,0,0,0.35); }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #6b1e15, 0 3px 8px rgba(0,0,0,0.3); }
+    .btn.secondary { background: linear-gradient(180deg, #2c3e50, #1a252f); box-shadow: 0 4px 0 #0d1318, 0 5px 12px rgba(0,0,0,0.3); }
+    .btn.secondary:hover { box-shadow: 0 6px 0 #0d1318, 0 7px 14px rgba(0,0,0,0.35); }
+    .hint { margin-top: 12px; font-family: 'Caveat', cursive; font-size: 1.05rem; opacity: 0.85; text-align: center; max-width: 620px; text-shadow: 0 1px 3px #000; }
+    .file-input { display: none; }
+    @media (max-width: 700px) { h1 { font-size: 1.8rem; } .board { height: 400px; } .column-label { font-size: 1.6rem; } .sticker { width: 62px; } .window { display: none; } }
+
+    .bg.has-custom {
+      background-image: var(--custom-bg) !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+    .bg.has-custom::before {
+      display: none !important; /* remove wood stripes */
+    }
+    .bg.has-custom > * {
+      display: none; /* hide CSS decorations when custom image */
+    }
+    .bg-btn {
+      font-family: 'Mountains of Christmas', cursive;
+      font-size: 0.95rem;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      background: transparent;
+      color: #ccc;
+      transition: all 0.15s;
+      margin-left: 4px;
+    }
+    .bg-btn:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.12);
+    }
+    body.mode-play .bg-btn {
+      display: none;
+    }
+  </style>
+</head>
+<body class="mode-play">
+  <div class="bg">
+    <div class="window"><div class="window-glass"></div><div class="window-cross"></div><div class="window-snow"></div></div>
+    <div class="tree">
+      <div class="tree-layer tl1"></div><div class="tree-layer tl2"></div><div class="tree-layer tl3"></div><div class="tree-trunk"></div>
+      <div class="ornament" style="top:80px;left:50px;background:#e74c3c;color:#e74c3c"></div>
+      <div class="ornament" style="top:110px;left:90px;background:#f1c40f;color:#f1c40f"></div>
+      <div class="ornament" style="top:140px;left:40px;background:#3498db;color:#3498db"></div>
+      <div class="ornament" style="top:160px;left:100px;background:#e74c3c;color:#e74c3c"></div>
+    </div>
+    <div class="fireplace">
+      <div class="fireplace-body"></div><div class="fireplace-mantle"></div>
+      <div class="fireplace-opening"><div class="fire"><div class="flame f1"></div><div class="flame f2"></div><div class="flame f3"></div></div></div>
+      <div class="stocking st1"></div><div class="stocking st2"></div><div class="stocking st3"></div>
+    </div>
+    <div class="rug"></div>
+    <div class="armchair">
+      <div class="armchair-back"></div><div class="armchair-seat"></div>
+      <div class="armchair-arm l"></div><div class="armchair-arm r"></div>
+      <div class="armchair-leg l1"></div><div class="armchair-leg l2"></div><div class="armchair-leg r1"></div><div class="armchair-leg r2"></div>
+    </div>
+    <div class="gift"><div class="gift-bow"></div></div>
+  </div>
+  <div class="snow" id="snow"></div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modePlay">🎮 Игра</button>
+    <button class="mode-btn" id="modeEdit">✏️ Редактор</button>
+    <button class="bg-btn" id="changeBgBtn" title="Сменить фон">🖼️ Фон</button>
+  </div>
+  <input type="file" class="file-input" id="bgFileInput" accept="image/*">
+  <div class="mode-label" id="modeLabel">Режим: Игра (перетаскивай стикеры)</div>
+
+  <div id="collabPanel" style="position:fixed;bottom:16px;right:16px;z-index:200;background:rgba(0,0,0,0.75);padding:12px;border-radius:10px;font-family:system-ui;font-size:13px;max-width:280px;backdrop-filter:blur(6px);box-shadow:0 4px 20px rgba(0,0,0,0.4);">
+    <div style="margin-bottom:8px;font-weight:bold;">👥 Совместно</div>
+    <button id="createRoomBtn" style="width:100%;padding:6px;margin-bottom:6px;border:none;border-radius:6px;background:#27ae60;color:#fff;cursor:pointer;">Создать комнату</button>
+    <div style="display:flex;gap:4px;margin-bottom:6px;">
+      <input id="joinIdInput" placeholder="Код комнаты" style="flex:1;padding:5px;border-radius:5px;border:1px solid #555;background:#222;color:#fff;">
+      <button id="joinRoomBtn" style="padding:5px 10px;border:none;border-radius:5px;background:#3498db;color:#fff;cursor:pointer;">Войти</button>
+    </div>
+    <div id="roomStatus" style="font-size:12px;opacity:0.85;margin-bottom:8px;">Не подключено</div>
+    <div id="myPeerId" style="font-size:11px;word-break:break-all;margin-top:4px;margin-bottom:8px;display:none;"></div>
+    <hr style="border:none;border-top:1px solid #555;margin:8px 0;">
+    <div style="font-size:12px;margin-bottom:4px;opacity:0.9;">Если кооп не работает — ручной обмен:</div>
+    <div style="display:flex;gap:4px;">
+      <button id="copyStateBtn" style="flex:1;padding:6px;border:none;border-radius:6px;background:#8e44ad;color:#fff;cursor:pointer;font-size:12px;">📋 Копировать</button>
+      <button id="pasteStateBtn" style="flex:1;padding:6px;border:none;border-radius:6px;background:#8e44ad;color:#fff;cursor:pointer;font-size:12px;">📥 Вставить</button>
+    </div>
+  </div>
+  <div class="container">
+    <h1>🎄 Новогодний Тир-лист</h1>
+    <p class="subtitle">Перетаскивай стикеры на доску и расставляй по рангам</p>
+    <div class="board-wrapper"><div class="board" id="board"><div class="board-columns" id="columns"></div></div></div>
+    <div class="table">
+      <div class="table-legs left"></div><div class="table-legs right"></div>
+      <div class="tray" id="tray"></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="addStickerBtn">+ Новый стикер</button>
+      <button class="btn secondary" id="clearBoardBtn">Очистить доску</button>
+    </div>
+    <p class="hint" id="hintText">Режим «Игра»: зажми ЛКМ и тащи стикер на доску. Если бросишь мимо — вернётся обратно.</p>
+  </div>
+  <input type="file" class="file-input" id="fileInput" accept="image/*">
+  <script>
+    const TIERS = [
+      { letter: 'S', color: '#ffd700' },
+      { letter: 'A', color: '#7cfc00' },
+      { letter: 'B', color: '#00e5ff' },
+      { letter: 'C', color: '#ff69b4' },
+      { letter: 'D', color: '#ff3b3b' }
+    ];
+    let currentMode = 'play';
+    let currentFileTarget = null;
+    let stickerIdCounter = 0;
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.body.classList.remove('mode-play', 'mode-edit');
+      document.body.classList.add('mode-' + mode);
+      document.getElementById('modePlay').classList.toggle('active', mode === 'play');
+      document.getElementById('modeEdit').classList.toggle('active', mode === 'edit');
+      const label = document.getElementById('modeLabel');
+      const hint = document.getElementById('hintText');
+      if (mode === 'play') {
+        label.textContent = 'Режим: Игра (перетаскивай стикеры)';
+        hint.textContent = 'Режим «Игра»: зажми ЛКМ и тащи стикер на доску. Если бросишь мимо — вернётся обратно.';
+        document.querySelectorAll('.sticker-text').forEach(t => { t.contentEditable = 'false'; });
+      } else {
+        label.textContent = 'Режим: Редактор (картинки и текст)';
+        hint.textContent = 'Режим «Редактор»: кликни по чёрному полю или кнопке ✎ — загрузи картинку. Кликни по тексту — напиши. Перетаскивание отключено.';
+        document.querySelectorAll('.sticker-text').forEach(t => { t.contentEditable = 'true'; });
+      }
+    }
+    document.getElementById('modePlay').addEventListener('click', () => setMode('play'));
+    document.getElementById('modeEdit').addEventListener('click', () => setMode('edit'));
+
+    let audioCtx = null;
+    function playPinSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(920, t);
+        osc.frequency.exponentialRampToValueAtTime(460, t + 0.07);
+        gain.gain.setValueAtTime(0.2, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        osc.start(t); osc.stop(t + 0.11);
+      } catch (e) {}
+    }
+
+    function createSnow() {
+      const container = document.getElementById('snow');
+      for (let i = 0; i < 40; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.textContent = ['❄', '❅', '•'][Math.floor(Math.random() * 3)];
+        flake.style.left = Math.random() * 100 + '%';
+        flake.style.fontSize = (7 + Math.random() * 11) + 'px';
+        flake.style.animationDuration = (7 + Math.random() * 10) + 's';
+        flake.style.animationDelay = (Math.random() * 6) + 's';
+        flake.style.opacity = 0.3 + Math.random() * 0.5;
+        container.appendChild(flake);
+      }
+    }
+
+    function buildBoard() {
+      const columnsEl = document.getElementById('columns');
+      const board = document.getElementById('board');
+      TIERS.forEach((tier, idx) => {
+        const col = document.createElement('div');
+        col.className = 'column';
+        col.dataset.tier = tier.letter;
+        col.dataset.color = tier.color;
+        const label = document.createElement('div');
+        label.className = 'column-label';
+        label.style.color = tier.color;
+        label.textContent = tier.letter;
+        col.appendChild(label);
+        columnsEl.appendChild(col);
+        if (idx < TIERS.length - 1) {
+          const leftColor = TIERS[idx].color;
+          const rightColor = TIERS[idx + 1].color;
+          const garland = document.createElement('div');
+          garland.className = 'garland';
+          garland.style.left = ((idx + 1) / TIERS.length * 100) + '%';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 6 540');
+          svg.setAttribute('preserveAspectRatio', 'none');
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          let d = 'M 3 0';
+          for (let y = 0; y <= 540; y += 18) d += ` L ${3 + Math.sin(y / 32) * 2.2} ${y}`;
+          path.setAttribute('d', d);
+          path.setAttribute('stroke', 'rgba(255,255,255,0.75)');
+          path.setAttribute('stroke-width', '2.2');
+          path.setAttribute('fill', 'none');
+          svg.appendChild(path);
+          garland.appendChild(svg);
+          for (let i = 0; i < 15; i++) {
+            const light = document.createElement('div');
+            light.className = 'garland-light';
+            const y = 10 + i * 35;
+            light.style.top = y + 'px';
+            const isLeftish = i % 2 === 0;
+            const color = isLeftish ? leftColor : rightColor;
+            light.style.background = color;
+            light.style.color = color;
+            light.style.animationDelay = (i * 0.12) + 's';
+            const wave = Math.sin(y / 32) * 2.2;
+            const bias = isLeftish ? -4.5 : 4.5;
+            light.style.left = `calc(50% + ${wave + bias}px)`;
+            light.style.transform = 'translateX(-50%)';
+            garland.appendChild(light);
+          }
+          board.appendChild(garland);
+        }
+      });
+    }
+
+    function createSticker(initialText = '', imageSrc = null) {
+      const sticker = document.createElement('div');
+      sticker.className = 'sticker';
+      sticker.id = 'sticker-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const photo = document.createElement('div');
+      photo.className = 'sticker-photo';
+      if (imageSrc) {
+        const img = document.createElement('img');
+        img.src = imageSrc;
+        photo.appendChild(img);
+      } else {
+        const ph = document.createElement('div');
+        ph.className = 'placeholder';
+        ph.textContent = '📷';
+        photo.appendChild(ph);
+      }
+      photo.addEventListener('click', (e) => {
+        if (currentMode !== 'edit') return;
+        e.stopPropagation();
+        currentFileTarget = photo;
+        document.getElementById('fileInput').click();
+      });
+      const text = document.createElement('div');
+      text.className = 'sticker-text';
+      text.contentEditable = currentMode === 'edit';
+      text.spellcheck = false;
+      text.textContent = initialText;
+      text.addEventListener('pointerdown', e => { if (currentMode === 'edit') e.stopPropagation(); });
+      const pin = document.createElement('div');
+      pin.className = 'pin';
+      pin.title = 'Закрепить';
+      pin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        playPinSound();
+        pin.style.transform = 'translateX(-50%) scale(1.4)';
+        setTimeout(() => pin.style.transform = 'translateX(-50%) scale(1)', 140);
+      });
+      const del = document.createElement('div');
+      del.className = 'delete-btn';
+      del.innerHTML = '×';
+      del.title = 'Удалить';
+      del.addEventListener('click', (e) => { e.stopPropagation(); if (currentMode === 'edit') sticker.remove(); });
+      del.addEventListener('pointerdown', e => e.stopPropagation());
+      const edit = document.createElement('div');
+      edit.className = 'edit-btn';
+      edit.innerHTML = '✎';
+      edit.title = 'Добавить картинку';
+      edit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (currentMode !== 'edit') return;
+        currentFileTarget = photo;
+        document.getElementById('fileInput').click();
+      });
+      edit.addEventListener('pointerdown', e => e.stopPropagation());
+      sticker.appendChild(pin);
+      sticker.appendChild(del);
+      sticker.appendChild(edit);
+      sticker.appendChild(photo);
+      sticker.appendChild(text);
+      setupDrag(sticker);
+      return sticker;
+    }
+
+    function setupDrag(sticker) {
+      let active = false;
+      let grabX = 0, grabY = 0;
+      let lastX = 0;
+      let velX = 0;
+      let originParent = null;
+      let originNext = null;
+      function onDown(e) {
+        if (currentMode !== 'play') return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.sticker-text') || e.target.closest('.delete-btn') || e.target.closest('.pin') || e.target.closest('.edit-btn')) return;
+        active = true;
+        const rect = sticker.getBoundingClientRect();
+        grabX = e.clientX - rect.left;
+        grabY = e.clientY - rect.top;
+        lastX = e.clientX;
+        velX = 0;
+        originParent = sticker.parentElement;
+        originNext = sticker.nextElementSibling;
+        if (!sticker.classList.contains('on-board')) {
+          sticker.style.position = 'fixed';
+          sticker.style.left = rect.left + 'px';
+          sticker.style.top = rect.top + 'px';
+          sticker.style.width = rect.width + 'px';
+          sticker.style.zIndex = '1000';
+          document.body.appendChild(sticker);
+        }
+        sticker.setPointerCapture(e.pointerId);
+        sticker.classList.add('dragging');
+        sticker.style.transition = 'none';
+        sticker.style.transform = 'rotate(0deg)';
+      }
+      function onMove(e) {
+        if (!active) return;
+        const dx = e.clientX - lastX;
+        velX = velX * 0.5 + dx * 0.5;
+        lastX = e.clientX;
+        const rot = Math.max(-12, Math.min(12, velX * 1.4));
+        if (sticker.classList.contains('on-board') && sticker.parentElement === document.getElementById('board')) {
+          const bRect = document.getElementById('board').getBoundingClientRect();
+          sticker.style.left = (e.clientX - bRect.left - grabX) + 'px';
+          sticker.style.top = (e.clientY - bRect.top - grabY) + 'px';
+        } else {
+          sticker.style.left = (e.clientX - grabX) + 'px';
+          sticker.style.top = (e.clientY - grabY) + 'px';
+        }
+        sticker.style.transform = `rotate(${rot}deg)`;
+        highlightColumnAt(e.clientX, e.clientY);
+      }
+      function onUp(e) {
+        if (!active) return;
+        active = false;
+        sticker.classList.remove('dragging');
+        try { sticker.releasePointerCapture(e.pointerId); } catch (_) {}
+        document.querySelectorAll('.column').forEach(c => c.classList.remove('highlight'));
+        const board = document.getElementById('board');
+        const boardRect = board.getBoundingClientRect();
+        const sRect = sticker.getBoundingClientRect();
+        const cx = sRect.left + sRect.width / 2;
+        const cy = sRect.top + sRect.height / 2;
+        const inside = cx >= boardRect.left && cx <= boardRect.right && cy >= boardRect.top && cy <= boardRect.bottom;
+        if (inside) {
+          if (sticker.parentElement !== board) board.appendChild(sticker);
+          sticker.classList.add('on-board');
+          sticker.style.position = 'absolute';
+          sticker.style.left = (cx - boardRect.left - sRect.width / 2) + 'px';
+          sticker.style.top = (cy - boardRect.top - sRect.height / 2) + 'px';
+          sticker.style.width = '';
+          sticker.style.zIndex = '';
+          const tier = getTierAt(cx);
+          const pin = sticker.querySelector('.pin');
+          if (tier) {
+            pin.style.background = tier.color;
+            pin.style.boxShadow = `0 0 8px ${tier.color}, 0 2px 5px rgba(0,0,0,0.45)`;
+          }
+          sticker.style.transition = 'transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1)';
+          sticker.style.transform = 'rotate(0deg)';
+          setTimeout(() => { sticker.style.transition = ''; }, 300);
+          playPinSound();
+        } else {
+          returnToTray(sticker, originParent, originNext);
+        }
+      }
+      sticker.addEventListener('pointerdown', onDown);
+      sticker.addEventListener('pointermove', onMove);
+      sticker.addEventListener('pointerup', onUp);
+      sticker.addEventListener('pointercancel', onUp);
+    }
+
+    function returnToTray(sticker, originParent, originNext) {
+      sticker.classList.remove('on-board');
+      sticker.style.position = '';
+      sticker.style.left = '';
+      sticker.style.top = '';
+      sticker.style.width = '';
+      sticker.style.transform = '';
+      sticker.style.zIndex = '';
+      sticker.style.transition = 'none';
+      const tray = document.getElementById('tray');
+      if (originParent === tray && originNext && originNext.parentElement === tray) {
+        tray.insertBefore(sticker, originNext);
+      } else {
+        tray.appendChild(sticker);
+      }
+    }
+
+    function getTierAt(clientX) {
+      for (const col of document.querySelectorAll('.column')) {
+        const r = col.getBoundingClientRect();
+        if (clientX >= r.left && clientX <= r.right) return { letter: col.dataset.tier, color: col.dataset.color };
+      }
+      return null;
+    }
+
+    function highlightColumnAt(clientX, clientY) {
+      const board = document.getElementById('board');
+      const bRect = board.getBoundingClientRect();
+      document.querySelectorAll('.column').forEach(c => c.classList.remove('highlight'));
+      if (clientY < bRect.top || clientY > bRect.bottom) return;
+      const tier = getTierAt(clientX);
+      if (tier) {
+        const col = document.querySelector(`.column[data-tier="${tier.letter}"]`);
+        if (col) col.classList.add('highlight');
+      }
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !currentFileTarget) {
+        currentFileTarget = null;
+        this.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        if (!currentFileTarget) return;
+        currentFileTarget.innerHTML = '';
+        const img = document.createElement('img');
+        shrink(ev.target.result, 500, src => { img.src = src; });
+        img.alt = 'sticker';
+        currentFileTarget.appendChild(img);
+        currentFileTarget = null;
+      };
+      reader.onerror = function() { currentFileTarget = null; };
+      reader.readAsDataURL(file);
+      this.value = '';
+    });
+
+    document.getElementById('addStickerBtn').addEventListener('click', () => {
+      document.getElementById('tray').appendChild(createSticker());
+    });
+
+    document.getElementById('clearBoardBtn').addEventListener('click', () => {
+      const board = document.getElementById('board');
+      const tray = document.getElementById('tray');
+      board.querySelectorAll('.sticker.on-board').forEach(s => {
+        s.classList.remove('on-board');
+        s.style.position = '';
+        s.style.left = '';
+        s.style.top = '';
+        s.style.transform = '';
+        tray.appendChild(s);
+      });
+    });
+
+
+    // Background change (edit mode)
+    document.getElementById('changeBgBtn').addEventListener('click', () => {
+      if (currentMode !== 'edit') return;
+      document.getElementById('bgFileInput').click();
+    });
+    document.getElementById('bgFileInput').addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const bg = document.querySelector('.bg');
+        shrink(ev.target.result, 1600, src => setBg(`url(${src})`));
+      };
+      reader.readAsDataURL(file);
+      this.value = '';
+    });
+
+
+    // ========== СОСТОЯНИЕ И АВТОСОХРАНЕНИЕ ==========
+    const SAVE_KEY = 'ny_tierlist_v1';
+    const boardEl = document.getElementById('board');
+    const trayEl = document.getElementById('tray');
+    const bgEl = document.querySelector('.bg');
+
+    // Позиция хранится в процентах, чтобы совпадать на экранах разного размера
+    function toPercent(value, size) {
+      return value.endsWith('px') ? (parseFloat(value) / size * 100).toFixed(2) + '%' : value;
+    }
+    function stickerData(s) {
+      const img = s.querySelector('.sticker-photo img');
+      const onBoard = s.classList.contains('on-board');
+      return {
+        id: s.id,
+        text: s.querySelector('.sticker-text').textContent,
+        image: img ? img.src : null,
+        onBoard,
+        left: onBoard ? toPercent(s.style.left, boardEl.clientWidth) : null,
+        top: onBoard ? toPercent(s.style.top, boardEl.clientHeight) : null,
+        pinColor: s.querySelector('.pin').style.background
+      };
+    }
+    function getBg() {
+      return bgEl.classList.contains('has-custom') ? bgEl.style.getPropertyValue('--custom-bg') : null;
+    }
+    function collectState() {
+      return { stickers: [...document.querySelectorAll('.sticker')].map(stickerData), customBg: getBg() };
+    }
+
+    // Обновляет один стикер, не пересоздавая остальные
+    function upsertSticker(data) {
+      let st = document.getElementById(data.id);
+      if (st && st.classList.contains('dragging')) return; // не выдёргиваем из рук
+      if (!st) {
+        st = createSticker(data.text, data.image);
+        st.id = data.id;
+        trayEl.appendChild(st);
+      }
+      const text = st.querySelector('.sticker-text');
+      if (text.textContent !== data.text) text.textContent = data.text;
+      const img = st.querySelector('.sticker-photo img');
+      if (data.image && (!img || img.src !== data.image)) {
+        const fresh = document.createElement('img');
+        fresh.src = data.image;
+        st.querySelector('.sticker-photo').replaceChildren(fresh);
+      }
+      if (data.onBoard) {
+        if (st.parentElement !== boardEl) boardEl.appendChild(st);
+        st.classList.add('on-board');
+        Object.assign(st.style, { position: 'absolute', left: data.left, top: data.top, width: '', zIndex: '' });
+      } else if (st.classList.contains('on-board')) {
+        returnToTray(st, null, null);
+      }
+      const pin = st.querySelector('.pin');
+      if (data.pinColor) {
+        pin.style.background = data.pinColor;
+        pin.style.boxShadow = `0 0 8px ${data.pinColor}, 0 2px 5px rgba(0,0,0,0.45)`;
+      }
+    }
+    function setBg(value) {
+      if (!value) return;
+      bgEl.style.setProperty('--custom-bg', value);
+      bgEl.classList.add('has-custom');
+    }
+    function applyFull(state) {
+      if (!state || !state.stickers) return;
+      const ids = new Set(state.stickers.map(d => d.id));
+      document.querySelectorAll('.sticker').forEach(s => { if (!ids.has(s.id)) s.remove(); });
+      state.stickers.forEach(upsertSticker);
+      setBg(state.customBg);
+    }
+
+    // ========== КООП (Firebase Realtime Database) ==========
+    // Вставьте сюда настройки из консоли Firebase (Project settings → Your apps)
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyAG0YnVWtMWIdQvTl2ctIxwfDyoQJPkNK8',
+      authDomain: 'tier-list-89317.firebaseapp.com',
+      databaseURL: 'https://tier-list-89317-default-rtdb.europe-west1.firebasedatabase.app',
+      projectId: 'tier-list-89317',
+      appId: '1:374109027817:web:2aa702b3d502fca4ec5f78'
+    };
+    let room = null; // ссылка на комнату в базе
+    const shadow = new Map(); // что уже сохранено и отправлено
+    let shadowBg = null;
+
+    // Уменьшает картинки, чтобы они быстро передавались
+    function shrink(src, max, done) {
+      if (src.startsWith('data:image/gif')) return done(src);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * k));
+        canvas.height = Math.max(1, Math.round(img.height * k));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        done(canvas.toDataURL('image/webp', 0.85));
+      };
+      img.onerror = () => done(src);
+      img.src = src;
+    }
+    function status(text, color) {
+      const el = document.getElementById('roomStatus');
+      el.textContent = text;
+      el.style.color = color;
+    }
+    function send(path, value) {
+      if (room) room.child(path).set(value).catch(e => status('Не удалось отправить: ' + e.message, '#e74c3c'));
+    }
+    // Находит только то, что изменилось, и отправляет это в базу
+    function sync() {
+      let changed = false;
+      const alive = new Set();
+      document.querySelectorAll('.sticker').forEach(s => {
+        alive.add(s.id);
+        if (s.classList.contains('dragging')) return;
+        const data = stickerData(s), json = JSON.stringify(data);
+        if (shadow.get(s.id) !== json) {
+          shadow.set(s.id, json); changed = true;
+          send('stickers/' + s.id, data);
+        }
+      });
+      for (const id of [...shadow.keys()]) {
+        if (!alive.has(id)) { shadow.delete(id); changed = true; send('stickers/' + id, null); }
+      }
+      const bg = getBg();
+      if (bg !== shadowBg) { shadowBg = bg; changed = true; send('bg', bg); }
+      if (changed) {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(collectState())); }
+        catch (e) { console.warn('Не удалось сохранить (слишком большие картинки)', e); }
+      }
+    }
+    function remember(id) {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('dragging')) shadow.set(id, JSON.stringify(stickerData(el)));
+    }
+    // Firebase не хранит пустые (null) поля, поэтому восстанавливаем их
+    function normalize(v) {
+      return { id: v.id, text: v.text || '', image: v.image || null, onBoard: !!v.onBoard,
+               left: v.left || null, top: v.top || null, pinColor: v.pinColor || '' };
+    }
+    function listen() {
+      const onSticker = snap => {
+        const data = normalize(snap.val());
+        if (shadow.get(data.id) === JSON.stringify(data)) return; // это наше же изменение
+        upsertSticker(data); remember(data.id);
+      };
+      const list = room.child('stickers');
+      list.on('child_added', onSticker);
+      list.on('child_changed', onSticker);
+      list.on('child_removed', snap => { shadow.delete(snap.key); document.getElementById(snap.key)?.remove(); });
+      room.child('bg').on('value', snap => {
+        if (snap.val() && snap.val() !== getBg()) { setBg(snap.val()); shadowBg = getBg(); }
+      });
+    }
+    async function openRoom(code, create) {
+      if (!FIREBASE_CONFIG.databaseURL) return status('Сначала заполните FIREBASE_CONFIG в коде.', '#e74c3c');
+      if (typeof firebase === 'undefined') return status('Firebase не загрузился. Проверьте блокировщик и сеть.', '#e74c3c');
+      status('Подключаемся...', '#f1c40f');
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        await firebase.auth().signInAnonymously();
+        if (room) { room.child('stickers').off(); room.child('bg').off(); room = null; }
+        const ref = firebase.database().ref('rooms/' + code);
+        if (create) {
+          await ref.child('created').set(Date.now());
+          shadow.clear(); shadowBg = null;
+          room = ref;
+          sync(); // выгружаем свою доску
+        } else {
+          const snap = await ref.get();
+          if (!snap.exists()) return status('Комната не найдена. Проверьте код.', '#e74c3c');
+          try { localStorage.setItem(SAVE_KEY + '_backup', JSON.stringify(collectState())); } catch (e) {}
+          const value = snap.val();
+          const stickers = Object.values(value.stickers || {}).map(normalize);
+          applyFull({ stickers, customBg: value.bg });
+          shadow.clear();
+          stickers.forEach(d => remember(d.id));
+          shadowBg = getBg();
+          room = ref;
+        }
+        listen();
+        location.hash = 'room=' + code;
+        const box = document.getElementById('myPeerId');
+        box.style.display = 'block';
+        box.innerHTML = 'Код комнаты (или скинь ссылку на страницу):<br><b style="user-select:all"></b>';
+        box.querySelector('b').textContent = code;
+        status('✅ Вы в комнате', '#2ecc71');
+      } catch (e) {
+        status('Ошибка: ' + (e.code || e.message), '#e74c3c');
+        console.error(e);
+      }
+    }
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      openRoom(crypto.randomUUID().replace(/-/g, '').slice(0, 16), true);
+    });
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      const code = document.getElementById('joinIdInput').value.trim();
+      if (/^[a-z0-9]+$/i.test(code)) openRoom(code, false);
+      else status('Введите код комнаты.', '#e74c3c');
+    });
+
+    // Manual state share (fallback when PeerJS fails)
+    document.getElementById('copyStateBtn').addEventListener('click', async () => {
+      try {
+        const state = collectState();
+        const str = JSON.stringify(state);
+        await navigator.clipboard.writeText(str);
+        document.getElementById('roomStatus').textContent = '✅ Состояние скопировано! Кинь другу.';
+        document.getElementById('roomStatus').style.color = '#2ecc71';
+      } catch (e) {
+        // fallback prompt
+        const str = JSON.stringify(collectState());
+        prompt('Скопируй это и кинь другу:', str);
+      }
+    });
+
+    document.getElementById('pasteStateBtn').addEventListener('click', async () => {
+      try {
+        let str = '';
+        try {
+          str = await navigator.clipboard.readText();
+        } catch (e) {
+          str = prompt('Вставь состояние от друга:') || '';
+        }
+        if (!str.trim()) return;
+        const state = JSON.parse(str);
+        applyFull(state);
+        sync();
+        document.getElementById('roomStatus').textContent = '✅ Состояние применено!';
+        document.getElementById('roomStatus').style.color = '#2ecc71';
+      } catch (e) {
+        document.getElementById('roomStatus').textContent = 'Ошибка вставки: неверный формат';
+        document.getElementById('roomStatus').style.color = '#e74c3c';
+        console.error(e);
+      }
+    });
+
+    createSnow();
+    buildBoard();
+    setMode('play');
+
+    // Загружаем сохранённое или стартовый набор
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+    if (saved && saved.stickers) applyFull(saved);
+    else ['Новый год', 'Ёлка', 'Мандарины', 'Оливье', 'Салют', 'Подарки'].forEach(t => trayEl.appendChild(createSticker(t)));
+    setInterval(sync, 250);
+    const hashRoom = location.hash.match(/^#room=([a-z0-9]+)$/i);
+    if (hashRoom) openRoom(hashRoom[1], false);
+  </script>
+</body>
+</html>
