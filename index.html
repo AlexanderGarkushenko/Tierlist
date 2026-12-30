@@ -250,6 +250,7 @@
     </div>
     <div class="controls">
       <button class="btn" id="addStickerBtn">+ Новый стикер</button>
+      <button class="btn" id="gamesBtn">🎮 Игры 2026</button>
       <button class="btn secondary" id="clearBoardBtn">Очистить доску</button>
     </div>
   </div>
@@ -688,6 +689,56 @@
       state.stickers.forEach(upsertSticker);
       setBg(state.customBg);
     }
+
+    // ========== ИГРЫ 2026 ГОДА ==========
+    // [название на стикере, статья в английской Википедии]
+    const GAMES_2026 = [
+      ['Resident Evil Requiem'], ['GTA VI', 'Grand Theft Auto VI'], ['Forza Horizon 6'], ['Crimson Desert'],
+      ['Pragmata'], ['007 First Light'], ['Nioh 3'], ['Saros', 'Saros (video game)'],
+      ['Phantom Blade Zero'], ["Marvel's Wolverine"], ['Control Resonant'], ['Onimusha: Way of the Sword'],
+      ['Slay the Spire 2', 'Slay the Spire II'], ['Mewgenics'], ['Mina the Hollower'], ['Mixtape', 'Mixtape (video game)'],
+      ['Subnautica 2'], ['Pokémon Pokopia'], ['Ace Combat 8', 'Ace Combat 8: Wings of Theve'], ['Big Walk'],
+      ['Gears of War: E-Day'], ['Marvel Tōkon', 'Marvel Tōkon: Fighting Souls'],
+      ["Fire Emblem: Fortune's Weave"], ['CoD: Modern Warfare 4', 'Call of Duty: Modern Warfare 4'],
+      ['Enshrouded'], ['The Life and Suffering of Prince Jerian'],
+      ['Resonance: A Plague Tale Legacy'], ['Wardogs', 'Wardogs (video game)'],
+      ['Gothic 1 Remake'], ['Far Far West'],
+      ['Mafia: The Old Country - Man of Honor', 'Mafia: The Old Country'],
+      ['The Elder Scrolls Online'], ['Toxic Commando', "John Carpenter's Toxic Commando"],
+      ['Mouse: P.I. For Hire'], ['Esoteric Ebb'], ['Replaced', 'Replaced (video game)'],
+      ['Reanimal'], ['Silksong: Sea of Sorrow', 'Hollow Knight: Silksong']
+    ];
+    async function findCover(title) {
+      const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1' +
+        '&prop=pageimages&piprop=thumbnail&pithumbsize=330&pilicense=any&titles=' + encodeURIComponent(title);
+      const data = await (await fetch(url)).json();
+      return Object.values(data.query.pages)[0].thumbnail?.source || null;
+    }
+    async function addGames(button) {
+      button.disabled = true;
+      let missed = 0;
+      for (const [name, article] of GAMES_2026) {
+        const id = 'g2026-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        let st = document.getElementById(id);
+        if (!st) {
+          st = createSticker(name);
+          st.id = id;
+          trayEl.appendChild(st);
+        }
+        if (st.querySelector('.sticker-photo img')) continue;
+        try {
+          const src = await findCover(article || name);
+          if (!src) { missed++; continue; }
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = name;
+          st.querySelector('.sticker-photo').replaceChildren(img);
+        } catch (e) { missed++; }
+      }
+      button.disabled = false;
+      button.textContent = missed ? `🎮 Игры 2026 (без обложки: ${missed})` : '🎮 Игры 2026';
+    }
+    document.getElementById('gamesBtn').addEventListener('click', e => addGames(e.currentTarget));
 
     // ========== КООП (Firebase Realtime Database) ==========
     // Вставьте сюда настройки из консоли Firebase (Project settings → Your apps)
