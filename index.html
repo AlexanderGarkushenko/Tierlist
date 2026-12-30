@@ -227,7 +227,7 @@
     <div id="collabBody">
     <button id="createRoomBtn" style="width:100%;padding:6px;margin-bottom:6px;border:none;border-radius:6px;background:#27ae60;color:#fff;cursor:pointer;">Создать комнату</button>
     <div style="display:flex;gap:4px;margin-bottom:6px;">
-      <input id="joinIdInput" type="password" autocomplete="off" placeholder="Код комнаты" style="flex:1;padding:5px;border-radius:5px;border:1px solid #555;background:#222;color:#fff;">
+      <input id="joinIdInput" type="text" autocomplete="off" placeholder="Код комнаты" style="flex:1;padding:5px;border-radius:5px;border:1px solid #555;background:#222;color:#fff;">
       <button id="joinRoomBtn" style="padding:5px 10px;border:none;border-radius:5px;background:#3498db;color:#fff;cursor:pointer;">Войти</button>
     </div>
     <div id="roomStatus" style="font-size:12px;opacity:0.85;margin-bottom:8px;">Не подключено</div>
@@ -855,8 +855,12 @@
         document.getElementById('joinIdInput').value = '';
         const box = document.getElementById('myPeerId');
         box.style.display = 'block';
-        box.innerHTML = '<button id="copyLinkBtn">🔗 Скопировать ссылку-приглашение</button>';
-        box.firstChild.onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + '#room=' + code)
+        box.innerHTML = 'Код комнаты:<input id="roomCode" readonly style="width:100%;box-sizing:border-box;margin:4px 0;padding:5px;user-select:all">' +
+          '<button id="copyLinkBtn">🔗 Скопировать ссылку-приглашение</button>';
+        const codeField = box.querySelector('#roomCode');
+        codeField.value = code;
+        codeField.onclick = () => codeField.select();
+        box.querySelector('#copyLinkBtn').onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + '#room=' + code)
           .then(() => status('✅ Ссылка скопирована', '#2ecc71'), () => status('Браузер не дал скопировать ссылку.', '#e74c3c'));
         status('✅ Вы в комнате', '#2ecc71');
       } catch (e) {
@@ -868,7 +872,7 @@
       openRoom(crypto.randomUUID().replace(/-/g, '').slice(0, 16), true);
     });
     document.getElementById('joinRoomBtn').addEventListener('click', () => {
-      const code = document.getElementById('joinIdInput').value.trim();
+      const code = document.getElementById('joinIdInput').value.trim().replace(/^.*#room=/, '');
       if (/^[a-z0-9]+$/i.test(code)) openRoom(code, false);
       else status('Введите код комнаты.', '#e74c3c');
     });
